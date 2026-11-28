@@ -37,32 +37,33 @@ flowchart TD
 | **Webseite**             | Backend speichert die Buchung → meldet sie an Beds24 → Booking.com und Airbnb sind in Sekunden gesperrt → Gast bekommt sofort die Bestätigung |
 | **Booking.com / Airbnb** | Beds24 sperrt den anderen Kanal sofort → Webhook an unser Backend → Buchung erscheint im Kalender                                             |
 
-> ⚠️ **Regel:** Preise, Sperren und Unterkünfte werden **nur im Admin-Panel** geändert, nie direkt in Beds24, Booking.com oder Airbnb. Sonst gibt es zwei „Wahrheiten“.
+> ⚠️ **Regel:** Buchungen, Sperren und Unterkünfte werden **nur im Admin-Panel** geändert, nie direkt in Beds24, Booking.com oder Airbnb. Sonst gibt es zwei „Wahrheiten“.
+> **Ausnahme Preise:** Die Webseiten-Preise stehen im Admin. Die Preise für Booking.com und Airbnb kommen bei aktiver Anbindung aus **Beds24** und werden dort gepflegt (siehe [docs/beds24.md](docs/beds24.md)).
 
 ---
 
 ## Benötigte Anbieter & Kosten
 
-| Anbieter              | Wofür                                                                                                                   | Kosten / Monat        |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| **IONOS VPS**         | Server (AlmaLinux 10). Gewählt: **VPS M+ (4 GB RAM)**. Weniger RAM nicht empfohlen, da Postgres + MongoDB + Node laufen | ca. **4 €** ¹         |
-| **Beds24**            | Channel-Manager: Echtzeit-Sync mit Booking.com und Airbnb                                                               | ca. **11 €** ²        |
-| IONOS Domain + E-Mail | `hausanna-bodenmais.de`, `info@…`, Versand der Buchungsmails (SMTP)                                                     | bestehender Vertrag ³ |
-| Let's Encrypt         | SSL-Zertifikat                                                                                                          | 0 €                   |
-| GitHub                | Code, CI                                                                                                                | 0 €                   |
-| **Summe (laufend)**   |                                                                                                                         | **ca. 15 €**          |
+| Anbieter              | Wofür                                                                                                            | Kosten / Monat           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| **IONOS VPS**         | Server (AlmaLinux 10). Gebucht: **VPS Linux L+** (8 GB RAM). Mind. 4 GB RAM, da Postgres + MongoDB + Node laufen | lt. IONOS-Vertrag ¹      |
+| **Beds24**            | Channel-Manager: Echtzeit-Sync mit Booking.com und Airbnb                                                        | ca. **32–36 €** ²        |
+| IONOS Domain + E-Mail | `hausanna-bodenmais.de`, `info@…`, Versand der Buchungsmails (SMTP)                                              | bestehender Vertrag ³    |
+| Let's Encrypt         | SSL-Zertifikat                                                                                                   | 0 €                      |
+| GitHub                | Code, CI                                                                                                         | 0 €                      |
+| **Summe (laufend)**   |                                                                                                                  | **Server + ca. 32–36 €** |
 
 **Nicht in der Summe:** Provisionen der Portale pro Buchung, die bei der Vermieterin anfallen (Booking.com üblicherweise ca. 15 %, Airbnb je nach Gebührenmodell). Buchungen über die eigene Webseite sind **provisionsfrei**.
 
 ¹ IONOS gibt „ab“-Preise oft für 24 Monate Laufzeit an. Preis beim Abschluss prüfen.
-² Schätzung für 5 Wohnungen und 2 Portale: Grundgebühr ca. 8,40 € + ca. 0,55 € je weitere Wohnung und je Portal. Weitere API-Aufrufe und SMS werden extra berechnet. Aktuelle Preise: [beds24.com](https://beds24.com).
+² Laut [Preisseite](https://beds24.com/pricing.html) (Stand 28.11.2026), zzgl. MwSt.: Konto 14,90 € + 3,00 € je Zimmer + 0,65 € je Verbindung (Zimmertyp × Portal). Für 5 Wohnungen und 2 Portale: ca. 32,50 € (2 Zimmertypen) bis 36,40 € (5 Zimmertypen). Ohne Vertragsbindung. Die frühere Schätzung „ca. 11 €“ war falsch.
 ³ Läuft schon für die bisherige Seite. Prüfen, ob er nach dem Umzug weiterläuft (WordPress-Hosting kann gekündigt werden).
 
 ---
 
 ## Neue Unterkunft hinzufügen
 
-**Zusätzliche Kosten:** ca. **+0,55 €/Monat** bei Beds24 (Schätzung). Der Server bleibt gleich.
+**Zusätzliche Kosten:** ca. **+3,00 € je Zimmer und +0,65 € je Portal-Verbindung pro Monat** bei Beds24 (zzgl. MwSt.). Der Server bleibt gleich.
 
 | #   | Wo                                  | Was                                                                                                                                                                                                                                         |
 | --- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
