@@ -34,19 +34,31 @@ export interface Beds24Booking {
   address?: string;
   city?: string;
   postcode?: string;
+  /** Freitext, z. B. "Germany" */
   country?: string;
+  /** ISO-Code, z. B. "DE" */
+  country2?: string | null;
   price?: number;
   notes?: string;
   comments?: string;
   referer?: string;
+  /** OTA-Kennung: "booking", "airbnb", "airbnbical", … */
   channel?: string;
+  /** z. B. "Airbnb.com" */
+  apiSource?: string;
   apiReference?: string;
 }
+
+/**
+ * Ohne status-Filter liefert GET /bookings keine stornierten Buchungen – Stornos von
+ * Booking.com/Airbnb kämen dann nie an. Deshalb alle Status ausdrücklich anfragen.
+ */
+const ALL_STATUSES = ['confirmed', 'request', 'new', 'black', 'inquiry', 'cancelled'];
 
 const REFERENCE_RE = /^HA-\d{2}-[A-Z0-9]{6}$/;
 
 export function mapBeds24Source(b: Beds24Booking): ExternalBooking['source'] {
-  const s = `${b.channel ?? ''} ${b.referer ?? ''}`.toLowerCase();
+  const s = `${b.channel ?? ''} ${b.apiSource ?? ''} ${b.referer ?? ''}`.toLowerCase();
   if (s.includes('booking')) return 'booking_com';
   if (s.includes('airbnb')) return 'airbnb';
   return 'channel_other';
@@ -73,7 +85,8 @@ export function mapBeds24Booking(b: Beds24Booking): ExternalBooking | null {
             street: b.address ?? '',
             zip: b.postcode ?? '',
             city: b.city ?? '',
-            country: (b.country ?? '').slice(0, 2).toUpperCase(),
+            // "country" ist Freitext ("Germany" → nicht "GE"), nur country2 ist der ISO-Code
+            country: (b.country2 ?? '').toUpperCase(),
           }
         : null,
     adults: b.numAdult ?? 0,
@@ -214,6 +227,7 @@ export class Beds24ChannelAdapter implements ChannelAdapter {
         departureFrom: today,
         page: String(page),
       });
+      for (const s of ALL_STATUSES) q.append('status', s);
       const res = await this.request<{
         success?: boolean;
         data?: Beds24Booking[];

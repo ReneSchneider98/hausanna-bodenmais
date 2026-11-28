@@ -61,6 +61,18 @@ describe('Beds24ChannelAdapter', () => {
         apiReference: 'HA-26-ABCDEF',
       }),
     ).toMatchObject({ source: 'airbnb', status: 'cancelled', ourReference: 'HA-26-ABCDEF' });
+    // Land: Freitext "Germany" darf nicht zu "GE" (Georgien) werden – ISO-Code kommt aus country2
+    expect(
+      mapBeds24Booking({
+        id: 11,
+        arrival: '2026-11-02',
+        departure: '2026-11-05',
+        apiSource: 'Booking.com',
+        firstName: 'Anna',
+        country: 'Germany',
+        country2: 'DE',
+      }),
+    ).toMatchObject({ source: 'booking_com', guest: { country: 'DE' } });
     expect(
       toBeds24Booking({ ...booking, source: 'blocked', guest: null }, '12345', null),
     ).toMatchObject({ status: 'black', roomId: 12345 });
@@ -96,10 +108,12 @@ describe('Beds24ChannelAdapter', () => {
     await expect(adapter.pushBooking(booking, conn, null)).rejects.toThrow('abgelehnt');
   });
 
-  it('liest mehrere Seiten', async () => {
+  it('liest mehrere Seiten, inklusive stornierter Buchungen', async () => {
     let page = 0;
+    const urls: string[] = [];
     const fetchFn = async (url: string) => {
       if (url.endsWith('/token')) return json({ token: 't', expiresIn: 3600 });
+      urls.push(url);
       page++;
       return json({
         success: true,
@@ -110,5 +124,9 @@ describe('Beds24ChannelAdapter', () => {
     const adapter = new Beds24ChannelAdapter('https://api.test/v2', 'r', fetchFn);
     const res = await adapter.pullBookings(conn, '2026-10-24');
     expect(res.map((b) => b.externalRef)).toEqual(['1', '2']);
+    // Beds24 liefert Stornos nur auf ausdrückliche Anfrage
+    const statuses = new URL(urls[0]!).searchParams.getAll('status');
+    expect(statuses).toContain('cancelled');
+    expect(statuses).toContain('confirmed');
   });
 });
