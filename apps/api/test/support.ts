@@ -69,6 +69,7 @@ export async function createTestApp(opts: { now: Date }) {
   process.env.ADMIN_EMAIL = 'admin@example.org';
   process.env.ADMIN_PASSWORD = 'test-passwort-123';
   process.env.UPLOAD_DIR = '/tmp/hausanna-test-uploads';
+  process.env.BEDS24_WEBHOOK_SECRET = 'test-webhook-secret';
   const events = new MemoryEvents();
   const mail = new MemoryMail();
   let settings: SiteSettings = DEFAULT_SITE_SETTINGS;

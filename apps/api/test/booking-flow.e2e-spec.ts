@@ -32,6 +32,19 @@ describe.skipIf(!TEST_DB)('Buchungsablauf mit echter Datenbank (e2e)', () => {
     expect(res.body.dependencies).toEqual({ postgres: 'up', mongodb: 'down' });
   });
 
+  it('Beds24-Webhook: GET und POST mit Geheimnis, sonst verboten', async () => {
+    const url = '/api/channels/beds24/webhook?secret=test-webhook-secret';
+    // Beds24 ruft je nach Webhook-Version per GET (ohne Inhalt) oder POST (mit JSON) auf
+    await request(app.getHttpServer()).get(url).expect(202);
+    await request(app.getHttpServer())
+      .post(url)
+      .send({ booking: { id: 1 } })
+      .expect(202);
+    await request(app.getHttpServer())
+      .get('/api/channels/beds24/webhook?secret=falsch')
+      .expect(403);
+  });
+
   it('Admin-Bereich ist ohne Login gesperrt', async () => {
     await request(app.getHttpServer()).get('/api/admin/accommodations').expect(401);
     await request(app.getHttpServer())

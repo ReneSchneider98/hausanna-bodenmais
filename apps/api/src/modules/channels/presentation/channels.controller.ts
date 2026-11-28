@@ -56,7 +56,17 @@ export class PublicChannelsController {
     private readonly sync: ChannelSyncService,
   ) {}
 
-  /** Beds24 meldet Änderungen → zeitnah abgleichen. Geheimnis per ?secret=… */
+  /**
+   * Beds24 meldet Änderungen → zeitnah abgleichen. Geheimnis per ?secret=…
+   * Je nach Webhook-Version im Beds24-Konto kommt der Aufruf als POST (mit JSON) oder als
+   * schlichtes GET – beides annehmen. Der Inhalt wird ignoriert, es zählt nur der Anstoß.
+   */
+  @Get('beds24/webhook')
+  @HttpCode(202)
+  webhookGet(@Query('secret') secret?: string): { ok: true } {
+    return this.webhook(secret);
+  }
+
   @Post('beds24/webhook')
   @HttpCode(202)
   webhook(@Query('secret') secret?: string): { ok: true } {
