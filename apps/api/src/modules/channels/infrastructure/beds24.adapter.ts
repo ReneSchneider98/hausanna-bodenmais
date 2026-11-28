@@ -11,7 +11,7 @@ export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 /**
  * Beds24 API v2 (https://api.beds24.com/v2) – Channel-Manager für Booking.com + Airbnb.
  *
- * Authentifizierung: Im Beds24-Konto unter Settings → Apps & Integrations → API einen
+ * Authentifizierung: Im Beds24-Konto unter Settings → Marketplace → API einen
  * Invite-Code erzeugen und daraus einmalig einen Refresh-Token holen (siehe README).
  * Mit dem Refresh-Token holt dieser Adapter kurzlebige Access-Tokens.
  *
