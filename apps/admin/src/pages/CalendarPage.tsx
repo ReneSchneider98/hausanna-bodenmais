@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, type Booking } from '@hausanna/shared';
 import { Api } from '../api/endpoints.ts';
 import { BookingDrawer, NewBookingDialog } from '../components/BookingDialogs.tsx';
-import { MobileMonthCalendar } from '../components/MobileMonthCalendar.tsx';
+import { BookingsMonth } from '../components/BookingsMonth.tsx';
+import { MonthOverview } from '../components/MonthOverview.tsx';
 import { Button, EmptyState, ErrorBox, Loading, PageHeader } from '../components/ui.tsx';
 import {
   barPosition,
@@ -16,17 +17,32 @@ import {
 } from '../lib/dates.ts';
 import { guestName, SOURCE_LABEL, SOURCES } from '../lib/labels.ts';
 import { useApi } from '../lib/useApi.ts';
-import { useMediaQuery } from '../lib/useMediaQuery.ts';
 
 const NAME_COL = 170;
 const DAY_COL = 40;
 
+type View = 'monat' | 'zeitstrahl' | 'buchungen';
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'monat', label: 'Monat' },
+  { id: 'zeitstrahl', label: 'Zeitstrahl' },
+  { id: 'buchungen', label: 'Buchungen' },
+];
+const INTRO: Record<View, string> = {
+  monat:
+    'Alle Unterkünfte im Monat. Tippe auf einen freien Tag, um eine Buchung oder Sperre anzulegen. Tippe auf einen belegten Tag für Details.',
+  zeitstrahl:
+    'Klicke auf einen freien Tag (oder ziehe über mehrere Tage), um eine Buchung oder Sperre anzulegen. Klicke auf einen Balken für Details.',
+  buchungen:
+    'Anreisen und Abreisen im Monat. Tippe auf einen Tag, um zu sehen, wer kommt und wer geht.',
+};
+
 export function CalendarPage() {
   const today = todayIso();
-  const phone = useMediaQuery('(max-width: 640px)');
+  const [view, setView] = useState<View>('monat');
   const [month, setMonth] = useState(monthStart(today));
   const days = useMemo(() => monthDays(month), [month]);
-  const from = days[0]!.date;
+  // Ab dem Vortag laden, damit Abreisen am 1. des Monats mitkommen (Reiter „Buchungen“)
+  const from = addDays(days[0]!.date, -1);
   const to = addDays(days.at(-1)!.date, 1);
   const { data, error, loading, reload, setData } = useApi(
     () => Api.calendar(from, to),
@@ -45,11 +61,12 @@ export function CalendarPage() {
   const hasData = Boolean(data);
   // Heute in den sichtbaren Bereich scrollen
   useEffect(() => {
-    const el = scrollRef.current;
+    // Erst beim Wechsel auf den Zeitstrahl existiert die scrollbare Fläche
+    const el = view === 'zeitstrahl' ? scrollRef.current : null;
     if (!el) return;
     const idx = days.findIndex((d) => d.date === today);
     el.scrollLeft = idx > 3 ? (idx - 3) * DAY_COL : 0;
-  }, [days, today, hasData]);
+  }, [days, today, hasData, view]);
 
   const accs = data?.accommodations ?? [];
   const byAcc = useMemo(() => {
@@ -82,11 +99,7 @@ export function CalendarPage() {
     <div className="stack" onMouseUp={endDrag} onMouseLeave={() => setDrag(null)}>
       <PageHeader
         title="Kalender"
-        intro={
-          phone
-            ? 'Tippe auf einen freien Tag, um eine Buchung oder Sperre anzulegen. Tippe auf einen belegten Tag für Details.'
-            : 'Klicke auf einen freien Tag (oder ziehe über mehrere Tage), um eine Buchung oder Sperre anzulegen. Klicke auf einen Balken für Details.'
-        }
+        intro={INTRO[view]}
         actions={
           <Button
             variant="primary"
@@ -102,6 +115,21 @@ export function CalendarPage() {
           </Button>
         }
       />
+
+      <div className="cal-views" role="tablist" aria-label="Ansicht">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            className={`cal-view ${view === v.id ? 'active' : ''}`}
+            onClick={() => setView(v.id)}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
 
       <div className="cal-toolbar">
         <Button onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Vorheriger Monat">
@@ -126,8 +154,8 @@ export function CalendarPage() {
         />
       ) : null}
 
-      {data && accs.length > 0 && phone ? (
-        <MobileMonthCalendar
+      {data && accs.length > 0 && view === 'monat' ? (
+        <MonthOverview
           accommodations={accs}
           bookings={data.bookings}
           days={days}
@@ -139,7 +167,17 @@ export function CalendarPage() {
         />
       ) : null}
 
-      {data && accs.length > 0 && !phone ? (
+      {data && accs.length > 0 && view === 'buchungen' ? (
+        <BookingsMonth
+          accommodations={accs}
+          bookings={data.bookings}
+          days={days}
+          today={today}
+          onSelect={setSelected}
+        />
+      ) : null}
+
+      {data && accs.length > 0 && view === 'zeitstrahl' ? (
         <div className="cal-scroll" ref={scrollRef}>
           <div
             className="cal-grid"
@@ -212,14 +250,30 @@ export function CalendarPage() {
         </div>
       ) : null}
 
-      <div className="legend" aria-label="Legende">
-        {SOURCES.map((s) => (
-          <span key={s}>
-            <i className={`src-${s}`} /> {SOURCE_LABEL[s]}
+      {view === 'monat' ? (
+        <div className="legend" aria-label="Legende">
+          <span>
+            <i className="mo-free" /> frei
           </span>
-        ))}
-        <span>Gestreift = offen</span>
-      </div>
+          <span>
+            <i className="mo-booked" /> belegt
+          </span>
+          <span>
+            <i className="mo-blocked" /> gesperrt
+          </span>
+          <span>Gestreift = offen (noch nicht bestätigt)</span>
+        </div>
+      ) : null}
+      {view === 'zeitstrahl' ? (
+        <div className="legend" aria-label="Legende">
+          {SOURCES.map((s) => (
+            <span key={s}>
+              <i className={`src-${s}`} /> {SOURCE_LABEL[s]}
+            </span>
+          ))}
+          <span>Gestreift = offen</span>
+        </div>
+      ) : null}
 
       <NewBookingDialog
         open={newBooking !== null}
